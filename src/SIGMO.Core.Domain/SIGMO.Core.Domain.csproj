@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Capa 1: núcleo puro. No referencia ningún otro proyecto. -->
+  <PropertyGroup>
+    <RootNamespace>SIGMO.Core.Domain</RootNamespace>
+    <AssemblyName>SIGMO.Core.Domain</AssemblyName>
+  </PropertyGroup>
+
+</Project>

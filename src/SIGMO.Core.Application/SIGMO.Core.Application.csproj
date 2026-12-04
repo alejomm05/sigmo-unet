@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Capa 2: casos de uso. Solo depende del dominio. -->
+  <PropertyGroup>
+    <RootNamespace>SIGMO.Core.Application</RootNamespace>
+    <AssemblyName>SIGMO.Core.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SIGMO.Core.Domain\SIGMO.Core.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

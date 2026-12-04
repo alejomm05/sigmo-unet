@@ -1,0 +1,15 @@
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/.vs
+**/.vscode
+**/TestResults
+**/coverage
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+README.md
+LICENSE

@@ -1,0 +1,54 @@
+name: sigmo
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: sigmo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sigmo}
+      POSTGRES_USER: ${POSTGRES_USER:-sigmo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sigmo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sigmo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sigmo} -d ${POSTGRES_DB:-sigmo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/SIGMO.Presentation.API/Dockerfile
+    container_name: sigmo-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB:-sigmo};Username=${POSTGRES_USER:-sigmo};Password=${POSTGRES_PASSWORD:-sigmo}"
+      # Aplica la migración inicial y siembra datos de demostración al arrancar.
+      Database__AutoMigrate: "true"
+      Seed__Enabled: "true"
+      Tenant__DefaultFarmId: "11111111-1111-1111-1111-111111111111"
+    ports:
+      - "${API_PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: src/sigmo-web-frontend
+      dockerfile: Dockerfile
+    container_name: sigmo-frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  sigmo_postgres_data:
