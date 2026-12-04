@@ -1,408 +1,425 @@
-# SIGMO-UNET — Fase 1
+#  SIGMO-UNET
 
-**Sistema Integral de Gestión y Mantenimiento del Ordeño**  
-Universidad Nacional Experimental del Táchira (UNET)
+### Sistema Integral de Gestión y Mantenimiento del Ordeño
 
-Implementación de la **Fase 1** con Arquitectura Onion sobre **.NET 10 / C# 14**, EF Core 10 + PostgreSQL, y una SPA desacoplada en **React 18 + Vite + Tailwind CSS**.
+> Plataforma web empresarial para la automatización de la gestión operativa, sanitaria y de mantenimiento del ordeño en fincas ganaderas.
 
-Incluye el núcleo del dominio de ordeño, aislamiento **multi-tenant** por finca, soft delete, excepciones de dominio específicas y manejo global de errores bajo el estándar **RFC 7807** (`application/problem+json`).
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?style=flat-square&logo=dotnet)
+![C# 14](https://img.shields.io/badge/C%23-14-239120?style=flat-square&logo=csharp)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=flat-square&logo=postgresql)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker)
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)
+![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
 
 ---
 
-## Datos del proyecto
+## 📋 Información Académica
 
-| | |
-|---|---|
-| **Autor** | Douglas Alejandro Aliendres Moreno (C.I. V-31.123.065) |
-| **Universidad** | UNET — Universidad Nacional Experimental del Táchira |
+| Campo | Detalle |
+|-------|---------|
+| **Asignatura** | Desarrollo de Aplicaciones Web (0423807T) |
+| **Autor** | Douglas Alejandro Aliendres Moreno |
+| **Cédula** | V-31.123.065 |
 | **Facilitador** | M.Sc. Ing. Gabriel Alexis Ramírez Sánchez |
-| **Arquitectura** | Onion Architecture (4 capas + frontend desacoplado) |
-| **Backend** | .NET 10 (C# 14), ASP.NET Core Web API |
-| **ORM** | Entity Framework Core 10 |
-| **Base de datos** | PostgreSQL 15+ (Docker usa PostgreSQL 16) |
-| **Frontend** | React 18 + Vite 5 + TypeScript + Tailwind CSS 3 |
-| **Pruebas** | xUnit + Moq |
-| **Contenedores** | Docker + Docker Compose |
+| **Universidad** | Universidad Nacional Experimental del Táchira (UNET) |
+| **Período** | Septiembre - Diciembre 2026 |
 
 ---
 
-## Estructura
+##  Problema y Solución
 
-```text
-sigmo-unet/
-│
-├── src/
-│   ├── SIGMO.Core.Domain/                    # Capa 1: núcleo puro, sin dependencias
-│   │   ├── Entities/
-│   │   │   ├── BaseEntity.cs                 # Id, FarmId, auditoría y soft delete
-│   │   │   ├── ITenantEntity.cs
-│   │   │   ├── Farm.cs
-│   │   │   ├── User.cs
-│   │   │   ├── Cow.cs
-│   │   │   ├── Batch.cs
-│   │   │   ├── Paddock.cs
-│   │   │   ├── MilkingRecord.cs
-│   │   │   ├── Supply.cs
-│   │   │   └── MaintenanceRoutine.cs
-│   │   ├── Enums/
-│   │   │   ├── MilkingSystemType.cs
-│   │   │   ├── MilkingShift.cs
-│   │   │   ├── UserRole.cs
-│   │   │   └── PaddockStatus.cs
-│   │   └── Exceptions/
-│   │       ├── DomainException.cs
-│   │       ├── SanitaryWithholdException.cs
-│   │       └── InsufficientStockException.cs
-│   │
-│   ├── SIGMO.Core.Application/               # Capa 2: casos de uso
-│   │   ├── DTOs/
-│   │   ├── Interfaces/                       # Puertos: repositorios, UoW, tenant, hasher
-│   │   ├── Services/
-│   │   └── Validators/                       # FluentValidation
-│   │
-│   ├── SIGMO.Infrastructure.Persistence/     # Capa 3: EF Core + PostgreSQL
-│   │   ├── Context/                          # DbContext multi-tenant + soft delete
-│   │   ├── Configurations/
-│   │   ├── Repositories/
-│   │   ├── Seed/                             # Datos iniciales idempotentes
-│   │   ├── Security/                         # PBKDF2
-│   │   └── Migrations/                       # InitialCreate
-│   │
-│   ├── SIGMO.Presentation.API/               # Capa 4: API REST
-│   │   ├── Controllers/
-│   │   │   ├── DiagnosticsController.cs
-│   │   │   ├── FarmsController.cs
-│   │   │   ├── CowsController.cs
-│   │   │   ├── MilkingController.cs
-│   │   │   └── SuppliesController.cs
-│   │   ├── Middlewares/ExceptionMiddleware.cs
-│   │   ├── Tenancy/HttpTenantProvider.cs
-│   │   ├── Program.cs
-│   │   ├── appsettings.json
-│   │   ├── appsettings.Development.json
-│   │   └── Dockerfile
-│   │
-│   └── SIGMO.Tests.Unit/                     # xUnit + Moq
-│       ├── Domain/
-│       ├── Services/
-│       └── Middlewares/
-│
-├── SIGMO.sln
-├── docker-compose.yml
-├── Directory.Build.props
-├── global.json
-├── .env.example
-├── .gitignore
-├── README.md
-└── LICENSE
-```
+###  Problema
+Las fincas ganaderas del Táchira operan con métodos manuales (cuadernos, pizarras, hojas sueltas), generando:
+- Pérdida de datos históricos de producción
+- Olvido de rutinas críticas (vacunas, sal, limpieza)
+- Falta de trazabilidad sanitaria
+- Rotación ineficiente de potreros
 
-### Dirección de dependencias
-
-```text
-Presentation.API ──► Application ──► Domain
-        │                  ▲
-        └──► Infrastructure.Persistence ──► Application
-```
-
-- `Domain` no referencia ningún otro proyecto.
-- `Application` solo depende de `Domain` y declara los puertos.
-- `Infrastructure.Persistence` implementa los puertos con EF Core/Npgsql.
-- `Presentation.API` compone todo mediante inyección de dependencias.
+###  Solución
+API REST empresarial que automatiza:
+- Registro digital de litros (por lote + opcional por vaca)
+- Alertas automáticas (sal 48h, limpieza 15d, tanques 30d)
+- Control de inventario con alertas de stock mínimo
+- Rotación automática de potreros
+- Trazabilidad sanitaria con bloqueo por retiro antibiótico
+- Seguridad stateless con JWT y RBAC
 
 ---
 
-## Reglas de negocio implementadas
+## 🏗️ Arquitectura Onion (4 Capas)
+┌─────────────────────────────────────────────────┐
+│          Frontend (React 18 + Vite)             │
+└────────────────────┬────────────────────────────┘
+                     │ REST API
+┌────────────────────▼────────────────────────────┐
+│         Presentation.API (.NET 10)              │
+│   Controllers · Middleware RFC 7807 · JWT/RBAC  │
+├─────────────────────────────────────────────────┤
+│           Core.Application                      │
+│   Services · DTOs · FluentValidation · Ports    │
+├─────────────────────────────────────────────────┤
+│             Core.Domain                         │
+│   Entities · Enums · Domain Exceptions          │
+├─────────────────────────────────────────────────┤
+│        Infrastructure.Persistence               │
+│   EF Core 10 · PostgreSQL 15 · Repositories     │
+└─────────────────────────────────────────────────┘
 
-### 1. Aislamiento multi-tenant
+---
 
-Todas las entidades heredan de `BaseEntity`, que implementa `ITenantEntity`:
+## 📦 Fases Implementadas
 
-```csharp
-public abstract class BaseEntity : ITenantEntity
+### ✅ Fase 1: Arquitectura Onion y Resiliencia RFC 7807
+
+**Estado:** 100% completado
+
+- Estructura de 4 proyectos desacoplados (`Core.Domain`, `Core.Application`, `Infrastructure.Persistence`, `Presentation.API`)
+- `BaseEntity` con `Guid`, `CreatedAt` UTC, `IsDeleted` y `FarmId` (Multi-Tenant)
+- `ExceptionMiddleware` que responde en formato **RFC 7807** (`application/problem+json`)
+- Excepciones personalizadas: `SanitaryWithholdException` e `InsufficientStockException`
+- `DiagnosticsController` con endpoints de prueba (400, 404, 500)
+- 19 pruebas unitarias con xUnit + Moq
+
+**Evidencias:**
+| Endpoint | Código | Descripción |
+|----------|--------|-------------|
+| `GET /api/diagnostics/test-400-milk` | 400 | Retiro antibiótico |
+| `GET /api/diagnostics/test-400-stock` | 400 | Stock insuficiente |
+| `GET /api/diagnostics/test-404` | 404 | Recurso no encontrado |
+| `GET /api/diagnostics/test-500` | 500 | Error interno (sin stack trace) |
+
+### ✅ Fase 2: Persistencia, Fluent API y Data Seeding
+
+**Estado:** 100% completado
+
+- `ApplicationDbContext` con filtro global Multi-Tenant (`HasQueryFilter`)
+- Configuraciones Fluent API explícitas (`IEntityTypeConfiguration<T>`)
+- Precisión `decimal(18,2)` en litros, stock y hectáreas
+- `DeleteBehavior.Restrict` en todas las relaciones críticas
+- Índices únicos compuestos (`FarmId + EarTag`, `FarmId + Name`)
+- `DataSeeder` calibrado con `DateTime.UtcNow` (alertas encendidas al iniciar)
+- Migración `InitialCreate` versionada
+
+**Datos sembrados calibrados:**
+| Registro | Valor | Alerta Activada |
+|----------|-------|-----------------|
+| Vaca V-014 "Mariposa" | `IsMilkWithheld = true` | 🔴 Bloqueo de leche al tanque |
+| Insumo "Sal mineralizada" | `CurrentStock = 8`, `MinStock = 10` | 🔴 Stock crítico |
+| Rutina "Suministro de sal" | `LastCompletedDate` hace 49h | 🔴 Alerta 48h vencida |
+
+### ✅ Fase 3: Seguridad Stateless, JWT y RBAC
+
+**Estado:** 100% completado
+
+- Autenticación con **JWT firmado con HMAC-SHA256**
+- Claim inmutable `farm_id` para aislamiento Multi-Tenant
+- Prevención de **BOLA/IDOR** (el `FarmId` NUNCA se recibe por URL)
+- Autorización RBAC con `[Authorize(Roles = "...")]`
+- Validación defensiva con **FluentValidation**
+- Hashing de contraseñas con **SHA-256**
+- `ClockSkew = TimeSpan.Zero` (sin tolerancia de reloj)
+
+---
+
+## 🗄️ Esquema de Base de Datos (PostgreSQL 15)
+
+### Entidades Principales
+
+| Tabla | Descripción | Campos Clave |
+|-------|-------------|--------------|
+| **Farms** | Fincas/Unidades de producción | `Id`, `Name`, `MilkingType`, `TankCapacityLiters` |
+| **Users** | Usuarios con roles RBAC | `Id`, `FarmId`, `Username`, `Role`, `PasswordHash` |
+| **Paddocks** | Potreros | `Id`, `FarmId`, `AreaHectares`, `RestDaysRequired`, `Status` |
+| **Batches** | Lotes de ganado | `Id`, `FarmId`, `CurrentPaddockId`, `HeadCount`, `LastSaltDate` |
+| **Cows** | Vacas individuales | `Id`, `FarmId`, `BatchId`, `EarTag`, `IsMilkWithheld` |
+| **MilkingRecords** | Registros de ordeño | `Id`, `FarmId`, `BatchId`, `CowId`, `Shift`, `Liters` |
+| **Supplies** | Insumos (sal, mineral, meds) | `Id`, `FarmId`, `Name`, `CurrentStock`, `MinStock` |
+| **SupplyMovements** | Movimientos de inventario | `Id`, `FarmId`, `SupplyId`, `Quantity`, `MovementType` |
+| **MaintenanceRoutines** | Tareas recurrentes | `Id`, `FarmId`, `TaskType`, `FrequencyDays`, `Status` |
+
+### Relaciones y Restricciones
+
+```mermaid
+erDiagram
+    FARMS ||--o{ USERS : "1:N"
+    FARMS ||--o{ PADDOCKS : "1:N"
+    FARMS ||--o{ BATCHES : "1:N"
+    FARMS ||--o{ SUPPLIES : "1:N"
+    FARMS ||--o{ MAINTENANCE_ROUTINES : "1:N"
+    PADDOCKS ||--o{ BATCHES : "1:N"
+    BATCHES ||--o{ COWS : "1:N"
+    BATCHES ||--o{ MILKING_RECORDS : "1:N"
+    COWS ||--o{ MILKING_RECORDS : "0:N"
+    SUPPLIES ||--o{ SUPPLY_MOVEMENTS : "1:N"
+    
+## 🔐 Convenciones Técnicas
+
+| Elemento | Regla | Propósito |
+|----------|-------|-----------|
+| **PK** | `uuid` generado en `BaseEntity` | Identificadores no enumerables (mitiga IDOR) |
+| **FK** | `ON DELETE RESTRICT` en todas | Integridad histórica de producción y sanidad |
+| **Decimales** | `numeric(18,2)` | Precisión exacta en litros, stock y hectáreas |
+| **Enums** | Convertidos a `string` con `HasConversion<string>()` | Legibilidad en BD y reportes |
+| **Fechas** | `timestamptz` en UTC (`DateTime.UtcNow`) | Coherencia de cálculos 48h / 15d / 30d |
+| **Soft Delete** | `IsDeleted` + `DeletedAt` + `HasQueryFilter` | Auditoría sin pérdida física de datos |
+| **Multi-Tenant** | `FarmId` en todas las tablas + filtro global | Aislamiento total entre fincas |
+| **Unicidad de ordeño** | Índice compuesto (FarmId, BatchId, CowId, Fecha, Shift) | Impide duplicar turno AM/PM |
+
+---
+
+## 👥 Sistema de Roles (RBAC)
+
+| Rol | Usuario | Contraseña | Permisos | Restricciones |
+|-----|---------|------------|----------|---------------|
+| **AdminFinca** | `admin` | `admin123` | Acceso total: configuración, KPIs, CRUD completo, gestión de usuarios | Ninguna dentro de su finca |
+| **OrdenadorCapataz** | `capataz` | `capataz123` | Registro de litros AM/PM, rotación de potreros, confirmación de rutinas | Eliminar lotes/fincas, alterar historiales médicos, gestionar usuarios |
+| **Veterinario** | `veterinario` | `vet123` | Consulta clínica, aplicación de fármacos, gestión de retiro sanitario | Alterar configuración de finca, producción comercial |
+
+---
+
+Prevención de BOLA/IDOR
+
+// El FarmId NUNCA se recibe por URL, body o query params
+// Se extrae exclusivamente del claim JWT
+public class TenantProvider : ITenantProvider
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid FarmId { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public bool IsDeleted { get; set; }
-    public DateTime? DeletedAt { get; set; }
+    public Guid GetCurrentFarmId()
+    {
+        var farmIdClaim = _httpContextAccessor.HttpContext?.User
+            .FindFirst("farm_id")?.Value;
+        return Guid.Parse(farmIdClaim);
+    }
 }
-```
 
-El `ApplicationDbContext` aplica dos filtros globales a todas las entidades:
-
-1. Solo registros de la finca actual (`FarmId == CurrentFarmId`).
-2. Solo registros no eliminados lógicamente (`IsDeleted == false`).
-
-El tenant se resuelve desde el header `X-Farm-Id`; si no viene, se usa `Tenant:DefaultFarmId`.
-
-### 2. Retiro antibiótico
-
-Al registrar leche de una vaca con `IsMilkWithheld = true`, el dominio lanza `SanitaryWithholdException` (HTTP **400**):
-
-> La vaca con arete '{earTag}' está en periodo de retiro por antibióticos (IsMilkWithheld = true). No se puede mezclar su leche al tanque.
-
-### 3. Stock insuficiente
-
-Al intentar descontar más cantidad que `CurrentStock`, el dominio lanza `InsufficientStockException` (HTTP **400**):
-
-> Stock insuficiente de '{supplyName}'. Solicitado: {requested}, disponible: {available}.
-
-### 4. Soft delete y auditoría
-
-- Las entidades eliminadas se marcan con `IsDeleted = true` y `DeletedAt`.
-- `CreatedAt` y `FarmId` se completan automáticamente al guardar si no vienen definidos.
-
----
-
-## Manejo de errores RFC 7807
-
-`ExceptionMiddleware` captura todas las excepciones y devuelve `application/problem+json`:
-
-```json
+El TenantProvider inyecta el farm_id en el HasQueryFilter global de EF Core, garantizando aislamiento total entre fincas.
+📊 Reglas de Negocio Críticas
+1. Retiro Antibiótico (HTTP 400)
 {
-  "type": "https://sigmo.unet.edu.ve/errors/sanitary-withhold",
-  "title": "Retiro sanitario de leche activo",
+  "type": "https://sigmo.unet.edu.ve/errors/sanitary-withhold-violation",
+  "title": "Violación de Regla de Negocio",
   "status": 400,
-  "detail": "La vaca con arete 'V-002' está en periodo de retiro por antibióticos (IsMilkWithheld = true). No se puede mezclar su leche al tanque.",
-  "instance": "/api/milking",
-  "traceId": "0HNQ..."
+  "detail": "La vaca con arete 'V-014' está en periodo de retiro por antibióticos."
 }
-```
+2. Stock Insuficiente (HTTP 400)
 
-| Excepción | HTTP | `type` |
-|---|---|---|
-| `SanitaryWithholdException` | 400 | `sanitary-withhold` |
-| `InsufficientStockException` | 400 | `insufficient-stock` |
-| `ValidationException` (FluentValidation) | 400 | `validation-error` |
-| `DomainException` | 400 | `domain-error` |
-| `KeyNotFoundException` | 404 | `not-found` |
-| `InvalidOperationException` | 400 | `invalid-operation` |
-| Excepción no controlada | 500 | `internal-error` |
-
-> En errores 500 **nunca** se expone el stack trace ni el mensaje interno.
-
-Las validaciones de FluentValidation agregan la extensión `errors` con el detalle por campo.
+{
+  "type": "https://sigmo.unet.edu.ve/errors/insufficient-stock",
+  "title": "Violación de Regla de Negocio",
+  "status": 400,
+  "detail": "Stock insuficiente de 'Sal mineralizada'. Solicitado: 50, disponible: 10."
+}
 
 ---
 
-## Requisitos
+## 🔄 Rutinas Recurrentes Automatizadas
 
-- [.NET SDK 10.0](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Node.js 18+](https://nodejs.org/) y npm
-- [Docker](https://www.docker.com/) + Docker Compose (opción recomendada)
-- Opcional: `dotnet-ef` 10 (`dotnet tool install --global dotnet-ef --version 10.0.15`)
+| Rutina | Frecuencia | Acción | Alerta |
+|--------|-----------|--------|--------|
+| **Suministro de sal** | Cada 48h (2 días) | Alerta si `LastSaltDate` ≥ 48 horas | 🔴 Pulsación visual si vencida |
+| **Limpieza de vaquera/corrales** | Cada 15 días | Alerta si `LastCompletedDate` ≥ 15 días | 🟠 Marcada como DueToday |
+| **Llenado y sanitización de tanques** | Cada 30 días | Alerta si `LastCompletedDate` ≥ 30 días | 🔴 Marcada como Overdue |
+| **Rotación de potreros** | Variable | Calcula días de ocupación vs. descanso | 🔴 Si `DiasOcupados > MaxStayDays` |
+
+---
+Instalación Rápida
+Requisitos
+
+    Docker Desktop
+    .NET 10 SDK
+    Node.js 20 LTS
+
+Con Docker Compose (Recomendado)
+# Clonar repositorio
+git clone https://github.com/alejomm05/sigmo-unet.git
+cd sigmo-unet
+
+# Levantar todos los servicios
+docker compose up --build -d
+
+# Verificar estado
+docker compose ps
+
 
 ---
 
-## Inicio rápido con Docker
+## 🌐 Puntos de Acceso
 
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-| Servicio | URL |
-|---|---|
-| Frontend | http://localhost:3000 |
-| API | http://localhost:8080 |
-| Swagger | http://localhost:8080/swagger |
-| Health check | http://localhost:8080/health |
-| PostgreSQL | `localhost:5432` |
-
-Al arrancar, la API aplica la migración inicial y siembra datos de demostración:
-
-- Finca **La Esperanza** (`11111111-1111-1111-1111-111111111111`).
-- Usuario administrador `admin@sigmo.unet.edu.ve` / `Sigmo123!`.
-- Vacas `V-001` (apta) y `V-002` (en retiro antibiótico).
-- Lote, potrero, insumos y una rutina de mantenimiento.
-
-Para detener:
-
-```bash
-docker compose down       # conserva los datos
-docker compose down -v    # elimina también el volumen de PostgreSQL
-```
+| Servicio | URL | Descripción |
+|----------|-----|-------------|
+| **Frontend** | http://localhost:3000 | Interfaz de usuario SPA (React 18) |
+| **API REST** | http://localhost:8080/api | Endpoints de la aplicación |
+| **Swagger UI** | http://localhost:8080/swagger | Documentación interactiva de la API |
+| **Health Check** | http://localhost:8080/health | Verificación de estado del servicio |
+| **PostgreSQL** | localhost:55433 | Base de datos (usuario: postgres, pass: postgres) |
+| **Diagnostics** | http://localhost:8080/api/diagnostics | Endpoints de prueba RFC 7807 |
 
 ---
 
-## Desarrollo local
 
-### 1. Base de datos
+## 📊 KPIs Implementados
 
-```bash
-docker compose up -d db
-```
+| KPI | Fórmula | Alerta |
+|-----|---------|--------|
+| **Producción Diaria Total (L)** | `Sum(Litros_AM) + Sum(Litros_PM)` | 🔴 Variación > 10% vs. día anterior |
+| **Promedio Litros/Vaca Activa** | `ProducciónTotal / TotalVacasEnOrdeño` | 🔴 Caída > 10% vs. promedio móvil 7 días |
+| **Ocupación del Tanque de Frío (%)** | `(LitrosAlmacenados / CapacidadTanque) * 100` | 🟠 > 85% de capacidad |
+| **Cumplimiento de Rutinas (%)** | `(TareasCompletadas / TareasProgramadas) * 100` | 🔴 ≥ 1 tarea en estado Overdue |
+| **Índice de Rotación de Potreros** | `DíasOcupados = FechaActual - PaddockEntryDate` | 🔴 Si `DíasOcupados > MaxStayDays` |
+| **Frecuencia de Suministro de Sal** | `HorasTranscurridas = FechaActual - LastSaltDate` | 🔴 Pulsación si ≥ 48 horas |
+| **Cobertura de Stock Crítico (Días)** | `CurrentStock / ConsumoPromedioDiario` | 🔴 Si `CurrentStock ≤ MinStock` |
+| **Tasa de Morbilidad / Leche en Retiro** | `(Vacas con IsMilkWithheld=true / TotalVacasEnOrdeño) * 100` | 🔴 Si > 5% del rebaño |
 
-O usa una instancia local y ajusta `ConnectionStrings:Default` en
-`src/SIGMO.Presentation.API/appsettings.Development.json`.
 
-### 2. Backend
+Desarrollo Local (sin Docker)
+# Backend
+cd src/SIGMO.Presentation.API
+dotnet restore
+dotnet ef database update
+dotnet run
 
-```bash
-dotnet restore SIGMO.sln
-dotnet build SIGMO.sln
-dotnet run --project src/SIGMO.Presentation.API
-```
-
-- API: `http://localhost:5080`
-- Swagger: `http://localhost:5080/swagger`
-- Health: `http://localhost:5080/health`
-
-En `Development` se aplica la migración y el seed automáticamente.
-
-### 3. Frontend
-
-```bash
+# Frontend (en otra terminal)
 cd src/sigmo-web-frontend
 npm install
 npm run dev
-```
 
-- Frontend: `http://localhost:5173`
-- Vite hace proxy de `/api`, `/health` y `/swagger` hacia `http://localhost:5080`.
-
----
-
-## Endpoints
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `GET` | `/health` | Health check |
-| `GET` | `/api/diagnostics/health` | Diagnóstico con tenant y framework |
-| `GET` | `/api/farms/current` | Finca resuelta desde el tenant |
-| `GET` | `/api/cows` | Lista las vacas de la finca |
-| `GET` | `/api/cows/{id}` | Obtiene una vaca |
-| `POST` | `/api/cows` | Registra una vaca |
-| `PATCH` | `/api/cows/{id}/withholding` | Activa/finaliza retiro sanitario |
-| `GET` | `/api/milking` | Lista los ordeños |
-| `POST` | `/api/milking` | Registra un ordeño (valida retiro) |
-| `GET` | `/api/supplies` | Lista los insumos |
-| `GET` | `/api/supplies/{id}` | Obtiene un insumo |
-| `POST` | `/api/supplies/{id}/consume` | Descuenta stock (valida disponibilidad) |
-
-### Ejemplos
-
-Registrar un ordeño válido:
-
-```bash
-curl -X POST http://localhost:5080/api/milking \
-  -H "Content-Type: application/json" \
-  -d '{
-    "cowId": "55555555-5555-5555-5555-555555555555",
-    "shift": "Morning",
-    "systemType": "Mechanical",
-    "liters": 12.5,
-    "notes": "Sin novedades"
-  }'
-```
-
-Intentar ordeñar la vaca en retiro (`V-002`) devuelve **400** con `sanitary-withhold`:
-
-```bash
-curl -i -X POST http://localhost:5080/api/milking \
-  -H "Content-Type: application/json" \
-  -d '{
-    "cowId": "66666666-6666-6666-6666-666666666666",
-    "shift": "Morning",
-    "systemType": "Mechanical",
-    "liters": 10
-  }'
-```
-
-Descontar más stock del disponible devuelve **400** con `insufficient-stock`:
-
-```bash
-curl -i -X POST http://localhost:5080/api/supplies/77777777-7777-7777-7777-777777777777/consume \
-  -H "Content-Type: application/json" \
-  -d '{ "quantity": 150 }'
-```
-
-Usar otra finca (aislamiento multi-tenant):
-
-```bash
-curl http://localhost:5080/api/cows \
-  -H "X-Farm-Id: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-# []
-```
-
----
-
-## Pruebas
-
-```bash
+# Ejecutar todas las pruebas
 dotnet test SIGMO.sln
-```
 
-Estado actual: **19 pruebas, 19 correctas**. Cubren:
+# Resultado esperado: 19/19 pruebas pasando
 
-- `SanitaryWithholdException` con el mensaje exacto y sin guardar el registro.
-- `InsufficientStockException` con el mensaje exacto y sin persistir cambios.
-- `MilkingRecord.Register` con vaca sana, litros inválidos y fechas futuras.
-- `Supply.Consume` con stock suficiente, insuficiente y cantidades no positivas.
-- `MilkingService` y `SupplyService` con Moq (404, persistencia, etc.).
-- `ExceptionMiddleware` para RFC 7807, `errors` de validación y ocultamiento del detalle en 500.
+Cobertura:
 
-Con cobertura:
+    MilkingService: registro híbrido, retiro antibiótico, turnos duplicados
+    PaddockRotationService: cálculo de días, sugerencia automática
+    RoutineSchedulerService: alertas 48h, 15d, 30d
+    SupplyInventoryService: descuento de stock, MinStock
+    ExceptionMiddleware: RFC 7807, ocultamiento de stack trace
 
-```bash
-dotnet test SIGMO.sln --collect:"XPlat Code Coverage"
-```
+ Estructura del Proyecto
 
----
+ sigmo-unet/
+├── src/
+│   ├── SIGMO.Core.Domain/              # Núcleo puro (sin dependencias)
+│   │   ├── Entities/                   # Farm, User, Cow, Batch, Paddock...
+│   │   ├── Enums/                      # MilkingSystemType, UserRole...
+│   │   └── Exceptions/                 # DomainException, SanitaryWithhold...
+│   │
+│   ├── SIGMO.Core.Application/         # Casos de uso
+│   │   ├── DTOs/                       # CreateMilkingDto, LoginDto...
+│   │   ├── Interfaces/                 # ITenantProvider, IRepository<T>...
+│   │   ├── Services/                   # MilkingService, PaddockRotation...
+│   │   └── Validators/                 # FluentValidation
+│   │
+│   ├── SIGMO.Infrastructure.Persistence/  # Acceso a datos
+│   │   ├── Context/                    # ApplicationDbContext
+│   │   ├── Configurations/             # IEntityTypeConfiguration<T>
+│   │   ├── Repositories/               # Patrón Repository
+│   │   ├── Migrations/                 # EF Core Migrations
+│   │   └── Seed/                       # DataSeeder calibrado
+│   │
+│   ├── SIGMO.Presentation.API/         # API REST
+│   │   ├── Controllers/                # Auth, Milking, Paddock, Supply...
+│   │   ├── Middlewares/                # ExceptionMiddleware (RFC 7807)
+│   │   └── Program.cs                  # DI, JWT, CORS, Swagger
+│   │
+│   ├── SIGMO.Tests.Unit/               # Pruebas xUnit + Moq
+│   └── sigmo-web-frontend/             # React 18 + Vite + Tailwind
+│
+├── docker-compose.yml                  # Orquestación de servicios
+├── SIGMO.sln                           # Solución .NET
+├── .gitignore
+└── README.md
 
-## Migraciones
+Stack Tecnológico
+Backend
 
-La migración `InitialCreate` ya está incluida. Para crear una nueva:
+    .NET 10 (C# 14) - Framework principal
+    ASP.NET Core Web API - API REST
+    Entity Framework Core 10 - ORM
+    PostgreSQL 15 - Base de datos
+    FluentValidation 11.9 - Validación declarativa
+    Swashbuckle 7.2 - Swagger/OpenAPI
 
-```bash
-dotnet ef migrations add NombreDeLaMigracion \
-  --project src/SIGMO.Infrastructure.Persistence \
-  --output-dir Migrations
+Seguridad
 
-dotnet ef database update \
-  --project src/SIGMO.Infrastructure.Persistence
-```
+    JWT con HMAC-SHA256
+    SHA-256 para hashing de contraseñas
+    RBAC con roles granulares
+    Multi-Tenant por FarmId
 
-`DesignTimeDbContextFactory` permite ejecutar las herramientas sin levantar la API.
+Frontend
 
----
+    React 18 + TypeScript
+    Vite - Build tool
+    Tailwind CSS - Estilos
+    Axios - Cliente HTTP
 
-## Variables de entorno
+DevOps
 
-Están documentadas en [`.env.example`](.env.example):
+    Docker + Docker Compose
+    Nginx Alpine - Servidor web
 
-| Variable | Descripción | Valor por defecto |
-|---|---|---|
-| `POSTGRES_DB` | Nombre de la base de datos | `sigmo` |
-| `POSTGRES_USER` | Usuario de PostgreSQL | `sigmo` |
-| `POSTGRES_PASSWORD` | Contraseña de PostgreSQL | `sigmo` |
-| `POSTGRES_PORT` | Puerto expuesto de PostgreSQL | `5432` |
-| `API_PORT` | Puerto expuesto de la API | `8080` |
-| `FRONTEND_PORT` | Puerto expuesto del frontend | `3000` |
-| `ASPNETCORE_ENVIRONMENT` | Entorno de ASP.NET Core | `Development` |
-| `ConnectionStrings__Default` | Cadena de conexión (Compose la construye desde `POSTGRES_*`) | `Host=db;...` |
-| `Database__AutoMigrate` | Aplica migraciones al arrancar | `true` |
-| `Seed__Enabled` | Siembra datos de demostración | `true` |
-| `Tenant__DefaultFarmId` | Finca por defecto | `11111111-...` |
 
-> En producción cambia las credenciales por defecto y no versiones el archivo `.env`.
+Endpoints Principales
+Autenticación
+POST /api/auth/login
+Content-Type: application/json
 
----
+{
+  "username": "admin",
+  "password": "admin123"
+}
 
-## Decisiones de diseño
+Response 200:
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "role": "AdminFinca",
+  "farmId": "11111111-1111-1111-1111-111111111111"
+}
 
-- **Dominio rico:** las reglas críticas (retiro antibiótico y stock) viven en las entidades, no en los controladores.
-- **Puertos y adaptadores:** la capa Application no conoce EF Core; Infrastructure implementa las interfaces.
-- **Multi-tenant por filtro global:** evita fugas de datos entre fincas incluso si se olvida filtrar en una consulta.
-- **Soft delete transparente:** el `DbContext` convierte `Deleted` en actualización de `IsDeleted`/`DeletedAt`.
-- **Errores homogéneos:** todas las respuestas de error usan RFC 7807.
-- **Contraseñas:** PBKDF2-SHA256 con 100 000 iteraciones y salt aleatorio.
-- **Migración y seed automáticos:** controlados por configuración para facilitar la demostración.
-- **Frontend desacoplado:** consume la API por rutas relativas; Vite/Nginx resuelven el proxy.
+Registro de Ordeño (Protegido)
+POST /api/milking
+Authorization: Bearer <token>
+Content-Type: application/json
 
----
+{
+  "batchId": "22222222-2222-2222-2222-222222222222",
+  "shift": "AM",
+  "liters": 25.5,
+  "destination": "Tank"
+}
+Diagnóstico RFC 7807
 
-## Licencia
+GET /api/diagnostics/test-400-milk
 
-Distribuido bajo la licencia MIT. Consulta [`LICENSE`](LICENSE).
+Response 400:
+{
+  "type": "https://sigmo.unet.edu.ve/errors/sanitary-withhold-violation",
+  "title": "Violación de Regla de Negocio",
+  "status": 400,
+  "detail": "La vaca con arete 'V-014' está en periodo de retiro por antibióticos.",
+  "instance": "/api/diagnostics/test-400-milk"
+}
+🎓 Aprendizajes y Reflexiones
+
+    Arquitectura Onion proporciona desacoplamiento total y facilita el testing unitario aislado.
+    RFC 7807 es esencial para APIs profesionales, estandarizando el manejo de errores.
+    Prevención de BOLA/IDOR mediante claims JWT debe implementarse desde el diseño inicial.
+    Data Seeding calibrado con fechas relativas permite demostrar alertas sin esperar tiempo real.
+    Multi-Tenant con HasQueryFilter global garantiza aislamiento transparente.
+
+Licencia
+Este proyecto está bajo la licencia MIT. Ver LICENSE
+ para más detalles.
+
+Autor
+Douglas Alejandro Aliendres Moreno
+GitHub
+
+Universidad Nacional Experimental del Táchira (UNET)
+C.I. V-31.123.065
+<div align="center">
+
+Desarrollado como proyecto académico para la cátedra de Desarrollo de Aplicaciones Web
+San Cristóbal, Estado Táchira, Venezuela - Diciembre 2026
+</div>
