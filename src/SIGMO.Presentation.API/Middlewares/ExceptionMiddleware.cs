@@ -36,7 +36,7 @@ public sealed class ExceptionMiddleware
                 title = "Unauthorized",
                 status = 401,
                 detail = ex.Message,
-                instance = context.Request.Path
+                instance = context.Request.Path.Value
             }, options: null, contentType: "application/problem+json");
         }
         catch (Exception exception)
@@ -84,7 +84,7 @@ public sealed class ExceptionMiddleware
             Title = title,
             Status = statusCode,
             Detail = detail,
-            Instance = context.Request.Path
+            Instance = context.Request.Path.Value
         };
 
         problem.Extensions["traceId"] = context.TraceIdentifier;
