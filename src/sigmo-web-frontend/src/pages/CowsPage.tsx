@@ -6,9 +6,9 @@ import { PageHeader } from '../components/PageHeader';
 import type { Cow } from '../types/domain';
 
 const fieldClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100';
+  'w-full rounded-lg border border-brand-sand bg-brand-milk px-3 py-2 text-sm text-brand-dark shadow-sm outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30 dark:border-brand-primary dark:bg-[#3e2723] dark:text-brand-cream';
 
-const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
+const labelClass = 'mb-1.5 block text-sm font-medium text-brand-dark dark:text-brand-cream';
 
 export function CowsPage() {
   const [cows, setCows] = useState<Cow[]>([]);
@@ -117,8 +117,10 @@ export function CowsPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Nueva vaca</h2>
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk p-6 shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-1">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
+            Nueva vaca
+          </h2>
 
           <form className="mt-4 space-y-4" onSubmit={handleCreate}>
             <div>
@@ -153,7 +155,8 @@ export function CowsPage() {
 
             <div>
               <label htmlFor="birthDate" className={labelClass}>
-                Fecha de nacimiento <span className="font-normal text-slate-400">(opcional)</span>
+                Fecha de nacimiento{' '}
+                <span className="font-normal text-brand-dark/50 dark:text-brand-cream/50">(opcional)</span>
               </label>
               <input
                 id="birthDate"
@@ -168,29 +171,31 @@ export function CowsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? 'Guardando…' : 'Registrar vaca'}
             </button>
           </form>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-          <div className="border-b border-slate-100 px-6 py-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-2">
+          <div className="border-b border-brand-sand px-6 py-4 dark:border-brand-primary">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
               Rebaño ({cows.length})
             </h2>
           </div>
 
           {loading ? (
-            <p className="px-6 py-8 text-sm text-slate-500">Cargando vacas…</p>
+            <p className="px-6 py-8 text-sm text-brand-dark/70 dark:text-brand-cream/70">Cargando vacas…</p>
           ) : cows.length === 0 ? (
-            <p className="px-6 py-8 text-sm text-slate-500">No hay vacas registradas todavía.</p>
+            <p className="px-6 py-8 text-sm text-brand-dark/70 dark:text-brand-cream/70">
+              No hay vacas registradas todavía.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-brand-cream dark:bg-brand-dark">
+                  <tr className="border-b border-brand-sand text-left text-xs uppercase tracking-wide text-brand-dark/60 dark:border-brand-primary dark:text-brand-cream/60">
                     <th className="px-6 py-3 font-semibold">Arete</th>
                     <th className="px-4 py-3 font-semibold">Nombre</th>
                     <th className="px-4 py-3 font-semibold">Nacimiento</th>
@@ -200,26 +205,29 @@ export function CowsPage() {
                 </thead>
                 <tbody>
                   {cows.map((cow) => (
-                    <tr key={cow.id} className="border-b border-slate-50 last:border-0">
-                      <td className="px-6 py-3 font-medium text-slate-800">{cow.earTag}</td>
-                      <td className="px-4 py-3 text-slate-600">{cow.name}</td>
-                      <td className="px-4 py-3 text-slate-500">
+                    <tr
+                      key={cow.id}
+                      className="border-b border-brand-sand/60 last:border-0 odd:bg-brand-milk odd:dark:bg-[#2a1f1a] dark:border-brand-primary/60"
+                    >
+                      <td className="px-6 py-3 font-medium text-brand-dark dark:text-brand-cream">{cow.earTag}</td>
+                      <td className="px-4 py-3 text-brand-dark/80 dark:text-brand-cream/80">{cow.name}</td>
+                      <td className="px-4 py-3 text-brand-dark/60 dark:text-brand-cream/60">
                         {cow.birthDate ? new Date(cow.birthDate).toLocaleDateString('es-VE') : '—'}
                       </td>
                       <td className="px-4 py-3">
                         {cow.isMilkWithheld ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
                             Retiro activo
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             Apta para ordeño
                           </span>
                         )}
                         {cow.isMilkWithheld && cow.withholdingUntil ? (
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-xs text-brand-dark/50 dark:text-brand-cream/50">
                             Hasta {new Date(cow.withholdingUntil).toLocaleDateString('es-VE')}
                           </p>
                         ) : null}
@@ -230,8 +238,8 @@ export function CowsPage() {
                           onClick={() => void handleWithholding(cow)}
                           className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                             cow.isMilkWithheld
-                              ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
-                              : 'border-red-200 text-red-700 hover:bg-red-50'
+                              ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40'
+                              : 'border-red-200 text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40'
                           }`}
                         >
                           {cow.isMilkWithheld ? 'Finalizar retiro' : 'Activar retiro (7 días)'}

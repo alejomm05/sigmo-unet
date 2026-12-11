@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
@@ -8,6 +9,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -16,50 +18,65 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate('/');
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Credenciales inválidas');
+      const msg = err.response?.data?.detail || err.response?.data?.message;
+      setError(msg || 'Credenciales inválidas. Verifica email y contraseña.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-      <div className="bg-white dark:bg-gray-800 p-8 rounded-lg shadow-lg w-full max-w-md">
+    <div className="min-h-screen flex items-center justify-center bg-brand-cream dark:bg-brand-dark px-4">
+      <div className="bg-brand-milk dark:bg-[#2a1f1a] p-8 rounded-xl shadow-lg w-full max-w-md border border-brand-sand dark:border-brand-primary">
         <div className="text-center mb-6">
-          <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#003366] text-xl font-bold text-white">
-            SG
-          </span>
-          <h1 className="mt-4 text-2xl font-bold text-[#003366] dark:text-white">SIGMO-UNET</h1>
-          <p className="text-gray-600 dark:text-gray-400">Inicia sesión para continuar</p>
+          <img
+            src={theme === 'light' ? '/unet-logo.png' : '/unet-logo-dark.png'}
+            alt="UNET SIGMO"
+            className="h-20 mx-auto mb-4"
+          />
+          <h1 className="text-2xl font-display font-bold text-brand-primary dark:text-brand-accent">
+            SIGMO-UNET
+          </h1>
+          <p className="text-brand-dark/70 dark:text-brand-cream/70 mt-1">
+            Gestión y Mantenimiento del Ordeño
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
+            <label className="block text-sm font-medium text-brand-dark dark:text-brand-cream">
+              Email
+            </label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#003366] focus:border-[#003366] dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              autoComplete="username"
+              className="mt-1 block w-full px-3 py-2 bg-brand-milk dark:bg-[#3e2723] border border-brand-sand dark:border-brand-primary rounded-md text-brand-dark dark:text-brand-cream placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-brand-accent"
+              placeholder="usuario@sigmo.unet.edu.ve"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Contraseña</label>
+            <label className="block text-sm font-medium text-brand-dark dark:text-brand-cream">
+              Contraseña
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-[#003366] focus:border-[#003366] dark:bg-gray-700 dark:border-gray-600 dark:text-white"
+              autoComplete="current-password"
+              className="mt-1 block w-full px-3 py-2 bg-brand-milk dark:bg-[#3e2723] border border-brand-sand dark:border-brand-primary rounded-md text-brand-dark dark:text-brand-cream placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-accent focus:border-brand-accent"
+              placeholder="••••••••"
             />
           </div>
 
           {error && (
-            <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-3 rounded-md text-sm">
+            <div className="bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800 p-3 rounded-md text-sm">
               {error}
             </div>
           )}
@@ -67,18 +84,11 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#003366] text-white py-2 px-4 rounded-md hover:bg-[#002244] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#003366] disabled:opacity-50 dark:bg-[#1a5490]"
+            className="w-full bg-brand-primary hover:bg-brand-dark text-white font-display font-semibold py-2.5 px-4 rounded-md transition-colors disabled:opacity-60"
           >
-            {loading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
+            {loading ? 'Verificando…' : 'Iniciar Sesión'}
           </button>
         </form>
-
-        <div className="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
-          <p>Credenciales de prueba:</p>
-          <p>admin@sigmo.unet.edu.ve / Sigmo123!</p>
-          <p>capataz@sigmo.unet.edu.ve / Capataz123!</p>
-          <p>vet@sigmo.unet.edu.ve / Vet123!</p>
-        </div>
       </div>
     </div>
   );

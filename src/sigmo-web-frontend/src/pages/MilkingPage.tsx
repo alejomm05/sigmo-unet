@@ -8,9 +8,9 @@ import { shiftLabels, systemTypeLabels } from '../types/domain';
 import type { Cow, MilkingRecord, MilkingShift, MilkingSystemType } from '../types/domain';
 
 const fieldClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100';
+  'w-full rounded-lg border border-brand-sand bg-brand-milk px-3 py-2 text-sm text-brand-dark shadow-sm outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/30 dark:border-brand-primary dark:bg-[#3e2723] dark:text-brand-cream';
 
-const labelClass = 'mb-1.5 block text-sm font-medium text-slate-700';
+const labelClass = 'mb-1.5 block text-sm font-medium text-brand-dark dark:text-brand-cream';
 
 export function MilkingPage() {
   const [cows, setCows] = useState<Cow[]>([]);
@@ -110,14 +110,18 @@ export function MilkingPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk p-6 shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-1">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
             Nuevo registro
           </h2>
 
           {cows.length === 0 && !loading ? (
-            <p className="mt-4 text-sm text-slate-500">
-              Primero debes <Link to="/vacas" className="font-medium text-brand-600">registrar una vaca</Link>.
+            <p className="mt-4 text-sm text-brand-dark/70 dark:text-brand-cream/70">
+              Primero debes{' '}
+              <Link to="/vacas" className="font-medium text-brand-accent hover:text-brand-primary dark:hover:text-brand-cream">
+                registrar una vaca
+              </Link>
+              .
             </p>
           ) : (
             <form className="mt-4 space-y-4" onSubmit={handleSubmit}>
@@ -140,7 +144,7 @@ export function MilkingPage() {
                   ))}
                 </select>
                 {selectedCow?.isMilkWithheld ? (
-                  <p className="mt-2 text-xs font-medium text-red-600">
+                  <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-300">
                     Esta vaca está en retiro: la API rechazará el registro para proteger el tanque.
                   </p>
                 ) : null}
@@ -200,7 +204,8 @@ export function MilkingPage() {
 
               <div>
                 <label htmlFor="notes" className={labelClass}>
-                  Notas <span className="font-normal text-slate-400">(opcional)</span>
+                  Notas{' '}
+                  <span className="font-normal text-brand-dark/50 dark:text-brand-cream/50">(opcional)</span>
                 </label>
                 <textarea
                   id="notes"
@@ -216,7 +221,7 @@ export function MilkingPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-lg bg-brand-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? 'Registrando…' : 'Registrar ordeño'}
               </button>
@@ -224,23 +229,27 @@ export function MilkingPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-2">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-6 py-4">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-2">
+          <div className="flex items-center justify-between gap-3 border-b border-brand-sand px-6 py-4 dark:border-brand-primary">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
               Registros ({records.length})
             </h2>
-            <p className="text-sm font-semibold text-slate-700">{totalLiters.toFixed(2)} L acumulados</p>
+            <p className="text-sm font-semibold text-brand-primary dark:text-brand-accent">
+              {totalLiters.toFixed(2)} L acumulados
+            </p>
           </div>
 
           {loading ? (
-            <p className="px-6 py-8 text-sm text-slate-500">Cargando registros…</p>
+            <p className="px-6 py-8 text-sm text-brand-dark/70 dark:text-brand-cream/70">Cargando registros…</p>
           ) : records.length === 0 ? (
-            <p className="px-6 py-8 text-sm text-slate-500">Aún no hay ordeños registrados.</p>
+            <p className="px-6 py-8 text-sm text-brand-dark/70 dark:text-brand-cream/70">
+              Aún no hay ordeños registrados.
+            </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead>
-                  <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                <thead className="bg-brand-cream dark:bg-brand-dark">
+                  <tr className="border-b border-brand-sand text-left text-xs uppercase tracking-wide text-brand-dark/60 dark:border-brand-primary dark:text-brand-cream/60">
                     <th className="px-6 py-3 font-semibold">Arete</th>
                     <th className="px-4 py-3 font-semibold">Turno</th>
                     <th className="px-4 py-3 font-semibold">Sistema</th>
@@ -250,12 +259,15 @@ export function MilkingPage() {
                 </thead>
                 <tbody>
                   {records.map((record) => (
-                    <tr key={record.id} className="border-b border-slate-50 last:border-0">
-                      <td className="px-6 py-3 font-medium text-slate-800">{record.earTag}</td>
-                      <td className="px-4 py-3 text-slate-600">{shiftLabels[record.shift]}</td>
-                      <td className="px-4 py-3 text-slate-600">{systemTypeLabels[record.systemType]}</td>
-                      <td className="px-4 py-3 font-medium text-slate-800">{record.liters.toFixed(2)} L</td>
-                      <td className="px-6 py-3 text-slate-500">
+                    <tr
+                      key={record.id}
+                      className="border-b border-brand-sand/60 last:border-0 odd:bg-brand-milk odd:dark:bg-[#2a1f1a] dark:border-brand-primary/60"
+                    >
+                      <td className="px-6 py-3 font-medium text-brand-dark dark:text-brand-cream">{record.earTag}</td>
+                      <td className="px-4 py-3 text-brand-dark/80 dark:text-brand-cream/80">{shiftLabels[record.shift]}</td>
+                      <td className="px-4 py-3 text-brand-dark/80 dark:text-brand-cream/80">{systemTypeLabels[record.systemType]}</td>
+                      <td className="px-4 py-3 font-medium text-brand-dark dark:text-brand-cream">{record.liters.toFixed(2)} L</td>
+                      <td className="px-6 py-3 text-brand-dark/60 dark:text-brand-cream/60">
                         {new Date(record.milkedAt).toLocaleString('es-VE')}
                       </td>
                     </tr>

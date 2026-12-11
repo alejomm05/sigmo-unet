@@ -6,16 +6,17 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          900: '#312e81',
+          primary: '#5C3A21', // Saddle Brown (Marrón Cuero) - botones principales, header
+          dark: '#3E2723', // Espresso Brown (Marrón Café) - hover, fondo modo oscuro
+          accent: '#A47148', // Caramel Tan (Marrón Caramelo) - acentos, gráficos, logo oscuro
+          milk: '#FFFFFF', // Pure Milk White - tarjetas y fondos claros
+          cream: '#FAF7F2', // Warm Cream - canvas general, filas alternas
+          sand: '#E6DDD3', // Sandstone - bordes, divisores, inputs
         },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
       },
     },
   },

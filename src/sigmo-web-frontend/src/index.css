@@ -9,6 +9,6 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-brand-cream text-brand-dark dark:bg-brand-dark dark:text-brand-cream;
   }
 }

@@ -9,10 +9,14 @@ import type { Cow, Farm, MilkingRecord, Supply } from '../types/domain';
 
 function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-900">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+    <div className="rounded-2xl border border-brand-sand bg-brand-milk p-5 shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a]">
+      <p className="text-xs font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
+        {label}
+      </p>
+      <p className="mt-2 font-display text-2xl font-bold text-brand-primary dark:text-brand-accent">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-xs text-brand-dark/60 dark:text-brand-cream/60">{hint}</p> : null}
     </div>
   );
 }
@@ -62,7 +66,7 @@ export function DashboardPage() {
   }, []);
 
   if (loading) {
-    return <p className="text-sm text-slate-500">Cargando panel…</p>;
+    return <p className="text-sm text-brand-dark/70 dark:text-brand-cream/70">Cargando panel…</p>;
   }
 
   if (error) {
@@ -92,47 +96,56 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-1">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Finca activa</h2>
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk p-6 shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-1">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
+            Finca activa
+          </h2>
           {farm ? (
             <div className="mt-4 space-y-3 text-sm">
-              <p className="text-xl font-semibold text-slate-900">{farm.name}</p>
-              <p className="text-slate-500">{farm.location}</p>
-              <dl className="space-y-2 border-t border-slate-100 pt-3">
+              <p className="font-display text-xl font-bold text-brand-primary dark:text-brand-accent">
+                {farm.name}
+              </p>
+              <p className="text-brand-dark/70 dark:text-brand-cream/70">{farm.location}</p>
+              <dl className="space-y-2 border-t border-brand-sand pt-3 dark:border-brand-primary">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-slate-500">Propietario</dt>
-                  <dd className="text-right font-medium text-slate-800">{farm.ownerName}</dd>
+                  <dt className="text-brand-dark/70 dark:text-brand-cream/70">Propietario</dt>
+                  <dd className="text-right font-medium text-brand-dark dark:text-brand-cream">{farm.ownerName}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-slate-500">Área</dt>
-                  <dd className="text-right font-medium text-slate-800">{farm.areaHectares} ha</dd>
+                  <dt className="text-brand-dark/70 dark:text-brand-cream/70">Área</dt>
+                  <dd className="text-right font-medium text-brand-dark dark:text-brand-cream">{farm.areaHectares} ha</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-slate-500">Tenant</dt>
-                  <dd className="text-right font-mono text-xs text-slate-500">{farm.id.slice(0, 8)}…</dd>
+                  <dt className="text-brand-dark/70 dark:text-brand-cream/70">Tenant</dt>
+                  <dd className="text-right font-mono text-xs text-brand-dark/60 dark:text-brand-cream/60">{farm.id.slice(0, 8)}…</dd>
                 </div>
               </dl>
             </div>
           ) : (
-            <p className="mt-4 text-sm text-slate-500">No hay finca configurada.</p>
+            <p className="mt-4 text-sm text-brand-dark/70 dark:text-brand-cream/70">No hay finca configurada.</p>
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+        <section className="rounded-2xl border border-brand-sand bg-brand-milk p-6 shadow-sm dark:border-brand-primary dark:bg-[#2a1f1a] lg:col-span-2">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Últimos ordeños</h2>
-            <Link to="/orden" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-brand-dark/60 dark:text-brand-cream/60">
+              Últimos ordeños
+            </h2>
+            <Link
+              to="/orden"
+              className="text-sm font-medium text-brand-accent transition hover:text-brand-primary dark:hover:text-brand-cream"
+            >
               Registrar ordeño →
             </Link>
           </div>
 
           {records.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">Aún no hay ordeños registrados.</p>
+            <p className="mt-4 text-sm text-brand-dark/70 dark:text-brand-cream/70">Aún no hay ordeños registrados.</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                  <tr className="border-b border-brand-sand text-left text-xs uppercase tracking-wide text-brand-dark/60 dark:border-brand-primary dark:text-brand-cream/60">
                     <th className="pb-2 pr-4 font-semibold">Arete</th>
                     <th className="pb-2 pr-4 font-semibold">Turno</th>
                     <th className="pb-2 pr-4 font-semibold">Litros</th>
@@ -141,11 +154,11 @@ export function DashboardPage() {
                 </thead>
                 <tbody>
                   {records.slice(0, 5).map((record) => (
-                    <tr key={record.id} className="border-b border-slate-50 last:border-0">
-                      <td className="py-2 pr-4 font-medium text-slate-800">{record.earTag}</td>
-                      <td className="py-2 pr-4 text-slate-600">{shiftLabels[record.shift]}</td>
-                      <td className="py-2 pr-4 text-slate-600">{record.liters.toFixed(2)} L</td>
-                      <td className="py-2 text-slate-500">
+                    <tr key={record.id} className="border-b border-brand-sand/60 last:border-0 dark:border-brand-primary/60">
+                      <td className="py-2 pr-4 font-medium text-brand-dark dark:text-brand-cream">{record.earTag}</td>
+                      <td className="py-2 pr-4 text-brand-dark/70 dark:text-brand-cream/70">{shiftLabels[record.shift]}</td>
+                      <td className="py-2 pr-4 text-brand-dark/70 dark:text-brand-cream/70">{record.liters.toFixed(2)} L</td>
+                      <td className="py-2 text-brand-dark/60 dark:text-brand-cream/60">
                         {new Date(record.milkedAt).toLocaleString('es-VE')}
                       </td>
                     </tr>
