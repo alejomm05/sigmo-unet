@@ -1,0 +1,226 @@
+{
+  "info": {
+    "name": "SIGMO-UNET Fase 3 - Seguridad JWT/RBAC",
+    "description": "Colección de pruebas para validar autenticación JWT, RBAC y validación defensiva",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Login Admin (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.token) {",
+              "  pm.collectionVariables.set('token_admin', res.token);",
+              "  console.log('✅ Token Admin capturado:', res.token.substring(0, 50) + '...');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"admin@sigmo.unet.edu.ve\", \"password\": \"Sigmo123!\"}"
+        },
+        "url": {"raw": "http://localhost:8080/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "auth", "login"]}
+      }
+    },
+    {
+      "name": "02 - Login Milker (200 OK)",
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"capataz@sigmo.unet.edu.ve\", \"password\": \"Capataz123!\"}"
+        },
+        "url": {"raw": "http://localhost:8080/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "auth", "login"]}
+      }
+    },
+    {
+      "name": "02b - Login Veterinarian (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.token) {",
+              "  pm.collectionVariables.set('token_veterinarian', res.token);",
+              "  console.log('✅ Token Veterinarian capturado:', res.token.substring(0, 50) + '...');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\": \"vet@sigmo.unet.edu.ve\", \"password\": \"Vet123!\"}"
+        },
+        "url": {"raw": "http://localhost:8080/api/auth/login", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "auth", "login"]}
+      }
+    },
+    {
+      "name": "03 - Endpoint Protegido Sin Token (401 Unauthorized)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 401', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {"raw": "http://localhost:8080/api/cows", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "cows"]}
+      }
+    },
+    {
+      "name": "04 - Endpoint Protegido Con Token Admin (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token_admin}}"}],
+        "url": {"raw": "http://localhost:8080/api/cows", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "cows"]}
+      }
+    },
+    {
+      "name": "05 - Consumir Insumo Como Veterinarian (403 Forbidden)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 403', function () {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Authorization", "value": "Bearer {{token_veterinarian}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\": 10}"
+        },
+        "url": {"raw": "http://localhost:8080/api/supplies/77777777-7777-7777-7777-777777777777/consume", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "supplies", "77777777-7777-7777-7777-777777777777", "consume"]}
+      }
+    },
+    {
+      "name": "06 - Consumir Insumo Como Admin (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Authorization", "value": "Bearer {{token_admin}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"quantity\": 10}"
+        },
+        "url": {"raw": "http://localhost:8080/api/supplies/77777777-7777-7777-7777-777777777777/consume", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "supplies", "77777777-7777-7777-7777-777777777777", "consume"]}
+      }
+    },
+    {
+      "name": "07 - Datos Inválidos (400 Bad Request)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {"key": "Content-Type", "value": "application/json"},
+          {"key": "Authorization", "value": "Bearer {{token_admin}}"}
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"liters\": -5, \"shift\": \"INVALIDO\"}"
+        },
+        "url": {"raw": "http://localhost:8080/api/milking", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "milking"]}
+      }
+    },
+    {
+      "name": "08 - Recurso Inexistente (404 RFC 7807)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 404', function () {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{"key": "Authorization", "value": "Bearer {{token_admin}}"}],
+        "url": {"raw": "http://localhost:8080/api/cows/99999999-9999-9999-9999-999999999999", "protocol": "http", "host": ["localhost"], "port": "8080", "path": ["api", "cows", "99999999-9999-9999-9999-999999999999"]}
+      }
+    }
+  ],
+  "variable": [
+    {"key": "token_admin", "value": ""},
+    {"key": "token_veterinarian", "value": ""}
+  ]
+}
