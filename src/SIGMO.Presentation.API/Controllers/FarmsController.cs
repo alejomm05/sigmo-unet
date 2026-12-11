@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIGMO.Core.Application.DTOs.Farms;
 using SIGMO.Core.Application.Services;
@@ -5,6 +6,7 @@ using SIGMO.Core.Application.Services;
 namespace SIGMO.Presentation.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/farms")]
 [Produces("application/json")]
 public sealed class FarmsController : ControllerBase

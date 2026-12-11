@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SIGMO.Core.Application.DTOs.Milking;
 using SIGMO.Core.Application.Services;
@@ -5,6 +6,7 @@ using SIGMO.Core.Application.Services;
 namespace SIGMO.Presentation.API.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/milking")]
 [Produces("application/json")]
 public sealed class MilkingController : ControllerBase
