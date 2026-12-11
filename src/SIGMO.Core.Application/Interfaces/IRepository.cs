@@ -15,5 +15,9 @@ public interface IRepository<TEntity> where TEntity : BaseEntity
 
     void Update(TEntity entity);
 
-    void Remove(TEntity entity);
+    /// <summary>
+    /// Realiza un borrado lógico (Soft Delete): marca la entidad como eliminada
+    /// (IsDeleted = true, DeletedAt = UtcNow) sin ejecutar un DELETE físico en el motor.
+    /// </summary>
+    void SoftDelete(TEntity entity);
 }

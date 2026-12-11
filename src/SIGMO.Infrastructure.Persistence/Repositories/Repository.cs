@@ -37,8 +37,15 @@ public class Repository<TEntity> : IRepository<TEntity> where TEntity : BaseEnti
         Context.Set<TEntity>().Update(entity);
     }
 
-    public void Remove(TEntity entity)
+    /// <summary>
+    /// Borrado lógico explícito (Soft Delete). Marca IsDeleted = true y DeletedAt = UtcNow.
+    /// Nunca emite un DELETE físico al motor; la integridad referencial queda intacta
+    /// porque además las FK operan con DeleteBehavior.Restrict.
+    /// </summary>
+    public void SoftDelete(TEntity entity)
     {
-        Context.Set<TEntity>().Remove(entity);
+        entity.IsDeleted = true;
+        entity.DeletedAt = DateTime.UtcNow;
+        Context.Set<TEntity>().Update(entity);
     }
 }
