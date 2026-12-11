@@ -14,7 +14,11 @@ public sealed class FarmConfiguration : IEntityTypeConfiguration<Farm>
         builder.Property(farm => farm.Name).HasMaxLength(150).IsRequired();
         builder.Property(farm => farm.Location).HasMaxLength(200).IsRequired();
         builder.Property(farm => farm.OwnerName).HasMaxLength(150).IsRequired();
-        builder.Property(farm => farm.AreaHectares).HasPrecision(12, 2);
+        builder.Property(farm => farm.AreaHectares).HasPrecision(18, 2).IsRequired();
         builder.Property(farm => farm.IsActive).IsRequired();
+        builder.Property(farm => farm.CreatedAt).HasColumnType("timestamp with time zone").IsRequired();
+        builder.Property(farm => farm.DeletedAt).HasColumnType("timestamp with time zone");
+
+        builder.HasIndex(farm => farm.Name).IsUnique();
     }
 }

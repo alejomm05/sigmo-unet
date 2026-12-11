@@ -20,6 +20,7 @@ public static class DbInitializer
     public static readonly Guid ConcentrateSupplyId = Guid.Parse("77777777-7777-7777-7777-777777777777");
     public static readonly Guid AntibioticSupplyId = Guid.Parse("88888888-8888-8888-8888-888888888888");
     public static readonly Guid MaintenanceRoutineId = Guid.Parse("99999999-9999-9999-9999-999999999999");
+    public static readonly Guid SupplyMovementId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaab");
 
     public static async Task SeedAsync(
         ApplicationDbContext context,
@@ -46,7 +47,8 @@ public static class DbInitializer
                 "Aliendres",
                 "admin@sigmo.unet.edu.ve",
                 passwordHasher.Hash("Sigmo123!"),
-                UserRole.Admin);
+                UserRole.Admin,
+                "admin");
 
             admin.Id = AdminUserId;
             admin.FarmId = DefaultFarmId;
@@ -100,6 +102,19 @@ public static class DbInitializer
             supply.Id = AntibioticSupplyId;
             supply.FarmId = DefaultFarmId;
             context.Supplies.Add(supply);
+        }
+
+        if (!await context.SupplyMovements.IgnoreQueryFilters().AnyAsync(m => m.Id == SupplyMovementId, cancellationToken))
+        {
+            var movement = SupplyMovement.Create(
+                ConcentrateSupplyId,
+                100m,
+                "Entrada",
+                DateTime.UtcNow.AddDays(-7),
+                "Carga inicial de inventario");
+            movement.Id = SupplyMovementId;
+            movement.FarmId = DefaultFarmId;
+            context.SupplyMovements.Add(movement);
         }
 
         if (!await context.MaintenanceRoutines

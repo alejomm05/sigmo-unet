@@ -1,4 +1,4 @@
-using System.Reflection;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SIGMO.Core.Application.Interfaces;
 using SIGMO.Core.Domain.Entities;
@@ -10,9 +10,6 @@ namespace SIGMO.Infrastructure.Persistence.Context;
 /// </summary>
 public sealed class ApplicationDbContext : DbContext
 {
-    private static readonly MethodInfo SetGlobalFiltersMethod = typeof(ApplicationDbContext)
-        .GetMethod(nameof(SetGlobalFilters), BindingFlags.Instance | BindingFlags.NonPublic)!;
-
     private readonly ITenantProvider _tenantProvider;
 
     public ApplicationDbContext(
@@ -38,7 +35,17 @@ public sealed class ApplicationDbContext : DbContext
 
     public DbSet<Supply> Supplies => Set<Supply>();
 
+    public DbSet<SupplyMovement> SupplyMovements => Set<SupplyMovement>();
+
     public DbSet<MaintenanceRoutine> MaintenanceRoutines => Set<MaintenanceRoutine>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Configuraciones globales: fechas UTC (timestamptz) y precisión monetaria/medición.
+        configurationBuilder.Properties<DateTime>().HaveColumnType("timestamp with time zone");
+        configurationBuilder.Properties<DateTime?>().HaveColumnType("timestamp with time zone");
+        configurationBuilder.Properties<decimal>().HavePrecision(18, 2);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,8 +53,15 @@ public sealed class ApplicationDbContext : DbContext
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
-        ConfigureBaseProperties(modelBuilder);
-        ApplyGlobalFilters(modelBuilder);
+        // Filtro global Multi-Tenant + Soft Delete para todas las entidades ITenantEntity/BaseEntity.
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            if (typeof(ITenantEntity).IsAssignableFrom(entityType.ClrType) && !entityType.IsOwned())
+            {
+                modelBuilder.Entity(entityType.ClrType)
+                    .HasQueryFilter(CreateTenantFilter(entityType.ClrType));
+            }
+        }
     }
 
     public override int SaveChanges()
@@ -62,49 +76,24 @@ public sealed class ApplicationDbContext : DbContext
         return base.SaveChangesAsync(cancellationToken);
     }
 
-    private static void ConfigureBaseProperties(ModelBuilder modelBuilder)
+    private LambdaExpression CreateTenantFilter(Type entityType)
     {
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        var parameter = Expression.Parameter(entityType, "e");
+
+        var farmIdProperty = Expression.Property(parameter, nameof(ITenantEntity.FarmId));
+        var currentFarmId = Expression.Property(Expression.Constant(this), nameof(CurrentFarmId));
+        var tenantBody = Expression.Equal(farmIdProperty, currentFarmId);
+
+        Expression body = tenantBody;
+
+        if (typeof(BaseEntity).IsAssignableFrom(entityType))
         {
-            if (!typeof(BaseEntity).IsAssignableFrom(entityType.ClrType))
-            {
-                continue;
-            }
-
-            var builder = modelBuilder.Entity(entityType.ClrType);
-
-            builder.Property(nameof(BaseEntity.FarmId)).IsRequired();
-            builder.Property(nameof(BaseEntity.CreatedAt)).IsRequired();
-            builder.Property(nameof(BaseEntity.IsDeleted)).IsRequired();
-
-            builder.HasIndex(nameof(BaseEntity.FarmId));
+            var isDeletedProperty = Expression.Property(parameter, nameof(BaseEntity.IsDeleted));
+            var notDeleted = Expression.Equal(isDeletedProperty, Expression.Constant(false));
+            body = Expression.AndAlso(notDeleted, tenantBody);
         }
-    }
 
-    /// <summary>
-    /// Aplica dos filtros a todas las entidades de negocio:
-    /// 1. Solo registros de la finca actual.
-    /// 2. Solo registros no eliminados lógicamente.
-    /// </summary>
-    private void ApplyGlobalFilters(ModelBuilder modelBuilder)
-    {
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-        {
-            if (!typeof(BaseEntity).IsAssignableFrom(entityType.ClrType) || entityType.IsOwned())
-            {
-                continue;
-            }
-
-            SetGlobalFiltersMethod
-                .MakeGenericMethod(entityType.ClrType)
-                .Invoke(this, [modelBuilder]);
-        }
-    }
-
-    private void SetGlobalFilters<TEntity>(ModelBuilder modelBuilder) where TEntity : BaseEntity
-    {
-        modelBuilder.Entity<TEntity>()
-            .HasQueryFilter(entity => !entity.IsDeleted && entity.FarmId == CurrentFarmId);
+        return Expression.Lambda(body, parameter);
     }
 
     private void ApplyAuditAndSoftDeleteRules()
@@ -124,6 +113,7 @@ public sealed class ApplicationDbContext : DbContext
                         entry.Entity.CreatedAt = DateTime.UtcNow;
                     }
 
+                    entry.Entity.CreatedAt = DateTime.SpecifyKind(entry.Entity.CreatedAt, DateTimeKind.Utc);
                     break;
 
                 case EntityState.Deleted:

@@ -58,7 +58,9 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("FarmId", "Name")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("batches", (string)null);
                 });
@@ -113,8 +115,6 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BatchId");
 
-                    b.HasIndex("FarmId");
-
                     b.HasIndex("PaddockId");
 
                     b.HasIndex("FarmId", "EarTag")
@@ -131,8 +131,8 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("AreaHectares")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -166,7 +166,8 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("farms", (string)null);
                 });
@@ -213,7 +214,9 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("FarmId", "Name")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("maintenance_routines", (string)null);
                 });
@@ -243,11 +246,14 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<decimal>("Liters")
-                        .HasPrecision(10, 2)
-                        .HasColumnType("numeric(10,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime>("MilkedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("MilkingDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -269,9 +275,11 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CowId");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("FarmId", "MilkingDate");
 
-                    b.HasIndex("FarmId", "MilkedAt");
+                    b.HasIndex("FarmId", "CowId", "MilkingDate", "Shift")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("milking_records", (string)null);
                 });
@@ -283,8 +291,8 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("AreaHectares")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<int>("Capacity")
                         .HasColumnType("integer");
@@ -321,7 +329,9 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("FarmId", "Name")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
                     b.ToTable("paddocks", (string)null);
                 });
@@ -336,8 +346,8 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("CurrentStock")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
@@ -352,8 +362,8 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<decimal>("MinimumStock")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -366,18 +376,66 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)");
 
                     b.Property<decimal>("UnitCost")
-                        .HasPrecision(12, 2)
-                        .HasColumnType("numeric(12,2)");
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("FarmId");
 
                     b.HasIndex("FarmId", "Name")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
 
-                    b.ToTable("supplies", (string)null);
+                    b.ToTable("supplies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_supplies_CurrentStock_NonNegative", "\"CurrentStock\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SIGMO.Core.Domain.Entities.SupplyMovement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FarmId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("SupplyId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SupplyId");
+
+                    b.HasIndex("FarmId", "SupplyId", "OccurredAt");
+
+                    b.ToTable("supply_movements", (string)null);
                 });
 
             modelBuilder.Entity("SIGMO.Core.Domain.Entities.User", b =>
@@ -426,11 +484,18 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("FarmId");
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"IsDeleted\" = false");
 
-                    b.HasIndex("FarmId", "Email")
+                    b.HasIndex("Username")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
 
@@ -442,12 +507,12 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                     b.HasOne("SIGMO.Core.Domain.Entities.Batch", "Batch")
                         .WithMany()
                         .HasForeignKey("BatchId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SIGMO.Core.Domain.Entities.Paddock", "Paddock")
                         .WithMany()
                         .HasForeignKey("PaddockId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Batch");
 
@@ -459,7 +524,7 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                     b.HasOne("SIGMO.Core.Domain.Entities.Batch", "Batch")
                         .WithMany()
                         .HasForeignKey("BatchId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SIGMO.Core.Domain.Entities.Cow", "Cow")
                         .WithMany()
@@ -470,6 +535,17 @@ namespace SIGMO.Infrastructure.Persistence.Migrations
                     b.Navigation("Batch");
 
                     b.Navigation("Cow");
+                });
+
+            modelBuilder.Entity("SIGMO.Core.Domain.Entities.SupplyMovement", b =>
+                {
+                    b.HasOne("SIGMO.Core.Domain.Entities.Supply", "Supply")
+                        .WithMany()
+                        .HasForeignKey("SupplyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Supply");
                 });
 #pragma warning restore 612, 618
         }

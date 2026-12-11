@@ -7,6 +7,9 @@ using SIGMO.Infrastructure.Persistence.Context;
 using SIGMO.Infrastructure.Persistence.Seed;
 using SIGMO.Presentation.API.Middlewares;
 using SIGMO.Presentation.API.Tenancy;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,6 +36,25 @@ builder.Services.AddScoped<ITenantProvider, HttpTenantProvider>();
 
 builder.Services.AddApplication();
 
+// JWT Authentication
+var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "EstaEsUnaClaveSecretaMuyLargaParaJWT2026SIGMO";
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "sigmo-unet",
+            ValidAudience = builder.Configuration["Jwt:Audience"] ?? "sigmo-unet-clients",
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
 var connectionString = builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Falta la cadena de conexión 'Default' en la configuración.");
 
@@ -56,6 +78,9 @@ var app = builder.Build();
 
 // --- Pipeline HTTP ---
 app.UseMiddleware<ExceptionMiddleware>();
+app.UseCors("Frontend");
+app.UseAuthentication();
+app.UseAuthorization();
 
 var swaggerEnabled = app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment());
 if (swaggerEnabled)
@@ -67,8 +92,6 @@ if (swaggerEnabled)
         options.RoutePrefix = "swagger";
     });
 }
-
-app.UseCors("Frontend");
 
 app.MapControllers();
 app.MapHealthChecks("/health");

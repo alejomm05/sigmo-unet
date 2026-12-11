@@ -8,10 +8,13 @@ public class User : BaseEntity
 {
     public const int MaxNameLength = 100;
     public const int MaxEmailLength = 256;
+    public const int MaxUsernameLength = 100;
 
     public string FirstName { get; private set; } = string.Empty;
 
     public string LastName { get; private set; } = string.Empty;
+
+    public string Username { get; private set; } = string.Empty;
 
     public string Email { get; private set; } = string.Empty;
 
@@ -32,19 +35,26 @@ public class User : BaseEntity
         string lastName,
         string email,
         string passwordHash,
-        UserRole role = UserRole.Milker)
+        UserRole role = UserRole.Milker,
+        string? username = null)
     {
         var user = new User();
-        user.UpdateProfile(firstName, lastName, email, role);
+        user.UpdateProfile(firstName, lastName, email, role, username ?? email);
         user.SetPasswordHash(passwordHash);
         return user;
     }
 
-    public void UpdateProfile(string firstName, string lastName, string email, UserRole role)
+    public void UpdateProfile(
+        string firstName,
+        string lastName,
+        string email,
+        UserRole role,
+        string? username = null)
     {
         FirstName = NormalizeName(firstName, nameof(FirstName));
         LastName = NormalizeName(lastName, nameof(LastName));
         Email = NormalizeEmail(email);
+        Username = NormalizeUsername(username ?? Email);
         Role = role;
     }
 
@@ -91,6 +101,23 @@ public class User : BaseEntity
         if (normalized.Length > MaxEmailLength)
         {
             throw new DomainException($"El correo electrónico no puede superar {MaxEmailLength} caracteres.");
+        }
+
+        return normalized;
+    }
+
+    private static string NormalizeUsername(string value)
+    {
+        var normalized = (value ?? string.Empty).Trim().ToLowerInvariant();
+
+        if (normalized.Length == 0)
+        {
+            throw new DomainException("El nombre de usuario es obligatorio.");
+        }
+
+        if (normalized.Length > MaxUsernameLength)
+        {
+            throw new DomainException($"El nombre de usuario no puede superar {MaxUsernameLength} caracteres.");
         }
 
         return normalized;

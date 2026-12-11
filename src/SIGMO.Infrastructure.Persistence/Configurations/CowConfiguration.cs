@@ -13,6 +13,10 @@ public sealed class CowConfiguration : IEntityTypeConfiguration<Cow>
 
         builder.Property(cow => cow.EarTag).HasMaxLength(Cow.MaxEarTagLength).IsRequired();
         builder.Property(cow => cow.Name).HasMaxLength(Cow.MaxNameLength).IsRequired();
+        builder.Property(cow => cow.BirthDate).HasColumnType("timestamp with time zone");
+        builder.Property(cow => cow.WithholdingUntil).HasColumnType("timestamp with time zone");
+        builder.Property(cow => cow.CreatedAt).HasColumnType("timestamp with time zone").IsRequired();
+        builder.Property(cow => cow.DeletedAt).HasColumnType("timestamp with time zone");
         builder.Property(cow => cow.IsMilkWithheld).IsRequired();
         builder.Property(cow => cow.IsActive).IsRequired();
 
@@ -23,11 +27,11 @@ public sealed class CowConfiguration : IEntityTypeConfiguration<Cow>
         builder.HasOne(cow => cow.Batch)
             .WithMany()
             .HasForeignKey(cow => cow.BatchId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(cow => cow.Paddock)
             .WithMany()
             .HasForeignKey(cow => cow.PaddockId)
-            .OnDelete(DeleteBehavior.SetNull);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

@@ -3,34 +3,30 @@ using SIGMO.Core.Application.Interfaces;
 namespace SIGMO.Presentation.API.Tenancy;
 
 /// <summary>
-/// Resuelve el tenant desde el header "X-Farm-Id" o, si no viene,
-/// desde la finca por defecto configurada (útil en desarrollo).
+/// Extrae el tenant (FarmId) exclusivamente del claim 'farm_id' del JWT.
+/// Previene vulnerabilidades BOLA/IDOR (OWASP API1:2023).
 /// </summary>
 public sealed class HttpTenantProvider : ITenantProvider
 {
-    public const string HeaderName = "X-Farm-Id";
-
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly Guid _defaultFarmId;
 
-    public HttpTenantProvider(IHttpContextAccessor httpContextAccessor, IConfiguration configuration)
+    public HttpTenantProvider(IHttpContextAccessor httpContextAccessor)
     {
         _httpContextAccessor = httpContextAccessor;
-        _defaultFarmId = configuration.GetValue<Guid?>("Tenant:DefaultFarmId") ?? Guid.Empty;
     }
 
     public Guid FarmId
     {
         get
         {
-            var headerValue = _httpContextAccessor.HttpContext?.Request.Headers[HeaderName].FirstOrDefault();
-
-            if (Guid.TryParse(headerValue, out var farmId) && farmId != Guid.Empty)
+            var claim = _httpContextAccessor.HttpContext?.User.FindFirst("farm_id")?.Value;
+            
+            if (!Guid.TryParse(claim, out var farmId) || farmId == Guid.Empty)
             {
-                return farmId;
+                throw new UnauthorizedAccessException("Token JWT inválido o sin claim 'farm_id'.");
             }
 
-            return _defaultFarmId;
+            return farmId;
         }
     }
 }

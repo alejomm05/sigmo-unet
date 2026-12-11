@@ -15,5 +15,11 @@ public sealed class BatchConfiguration : IEntityTypeConfiguration<Batch>
         builder.Property(batch => batch.Description).HasMaxLength(500).IsRequired();
         builder.Property(batch => batch.Capacity).IsRequired();
         builder.Property(batch => batch.IsActive).IsRequired();
+        builder.Property(batch => batch.CreatedAt).HasColumnType("timestamp with time zone").IsRequired();
+        builder.Property(batch => batch.DeletedAt).HasColumnType("timestamp with time zone");
+
+        builder.HasIndex(batch => new { batch.FarmId, batch.Name })
+            .IsUnique()
+            .HasFilter("\"IsDeleted\" = false");
     }
 }

@@ -18,6 +18,9 @@ public class MilkingRecord : BaseEntity
 
     public DateTime MilkedAt { get; private set; } = DateTime.UtcNow;
 
+    /// <summary>Fecha local del ordeño (se usa para evitar duplicar turnos por día).</summary>
+    public DateOnly MilkingDate { get; private set; }
+
     public string? Notes { get; private set; }
 
     public Cow? Cow { get; private set; }
@@ -80,6 +83,7 @@ public class MilkingRecord : BaseEntity
             SystemType = systemType,
             Liters = liters,
             MilkedAt = effectiveDate,
+            MilkingDate = DateOnly.FromDateTime(effectiveDate),
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()
         };
     }
