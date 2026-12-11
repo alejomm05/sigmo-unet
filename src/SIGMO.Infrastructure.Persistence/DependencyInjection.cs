@@ -4,6 +4,7 @@ using SIGMO.Core.Application.Interfaces;
 using SIGMO.Infrastructure.Persistence.Context;
 using SIGMO.Infrastructure.Persistence.Repositories;
 using SIGMO.Infrastructure.Persistence.Security;
+using SIGMO.Infrastructure.Persistence.Services;
 
 namespace SIGMO.Infrastructure.Persistence;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<IMilkingRecordRepository, MilkingRecordRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
         return services;
     }
