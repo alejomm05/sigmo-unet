@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface LayoutProps {
   children: ReactNode;
@@ -16,6 +18,15 @@ const navigation = [
 ];
 
 export function Layout({ children }: LayoutProps) {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white">
@@ -56,6 +67,31 @@ export function Layout({ children }: LayoutProps) {
               API ↗
             </a>
           </nav>
+
+          <div className="flex items-center gap-2 text-sm">
+            <NavLink
+              to="/dashboard"
+              className="whitespace-nowrap rounded-lg px-3 py-2 font-medium text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+            >
+              Seguridad
+            </NavLink>
+            <span className="hidden text-xs text-slate-500 sm:inline">
+              {user?.email} ({user?.role})
+            </span>
+            <button
+              onClick={toggleTheme}
+              title="Cambiar tema"
+              className="rounded-lg px-2 py-1 text-slate-500 transition hover:bg-slate-50"
+            >
+              {theme === 'light' ? '🌙' : '☀️'}
+            </button>
+            <button
+              onClick={handleLogout}
+              className="whitespace-nowrap rounded-lg bg-red-500 px-3 py-2 font-medium text-white transition hover:bg-red-600"
+            >
+              Salir
+            </button>
+          </div>
         </div>
       </header>
 

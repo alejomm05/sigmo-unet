@@ -1,17 +1,12 @@
 import axios from 'axios';
+import jwtApi from '../services/api';
 
 /**
  * Cliente HTTP centralizado.
- * - En desarrollo, VITE_API_URL suele estar vacío y Vite hace proxy de /api.
- * - En producción con Docker, Nginx hace proxy de /api hacia el contenedor de la API.
+ * Reutiliza la instancia de `services/api` para que TODAS las peticiones
+ * (páginas previas incluidas) lleven el token JWT y compartan el manejo de 401/403.
  */
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL?.trim() || '',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 15_000,
-});
+export const api = jwtApi;
 
 interface ApiProblem {
   title?: string;
