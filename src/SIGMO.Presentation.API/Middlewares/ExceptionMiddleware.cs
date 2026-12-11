@@ -37,7 +37,7 @@ public sealed class ExceptionMiddleware
                 status = 401,
                 detail = ex.Message,
                 instance = context.Request.Path
-            }, contentType: "application/problem+json");
+            }, options: null, contentType: "application/problem+json");
         }
         catch (Exception exception)
         {
