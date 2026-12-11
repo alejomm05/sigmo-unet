@@ -55,6 +55,36 @@ public static class DbInitializer
             context.Users.Add(admin);
         }
 
+        if (!await context.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == "capataz@sigmo.unet.edu.ve", cancellationToken))
+        {
+            var capataz = User.Create(
+                "Carlos",
+                "Rodríguez",
+                "capataz@sigmo.unet.edu.ve",
+                passwordHasher.Hash("Capataz123!"),
+                UserRole.Milker,
+                "capataz");
+
+            capataz.Id = Guid.Parse("33333333-3333-3333-3333-333333333334");
+            capataz.FarmId = DefaultFarmId;
+            context.Users.Add(capataz);
+        }
+
+        if (!await context.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == "vet@sigmo.unet.edu.ve", cancellationToken))
+        {
+            var veterinario = User.Create(
+                "María",
+                "González",
+                "vet@sigmo.unet.edu.ve",
+                passwordHasher.Hash("Vet123!"),
+                UserRole.Veterinarian,
+                "veterinario");
+
+            veterinario.Id = Guid.Parse("33333333-3333-3333-3333-333333333335");
+            veterinario.FarmId = DefaultFarmId;
+            context.Users.Add(veterinario);
+        }
+
         if (!await context.Batches.IgnoreQueryFilters().AnyAsync(batch => batch.Id == BatchId, cancellationToken))
         {
             var batch = Batch.Create("Lote de producción", "Vacas en ordeño activo", 40);
