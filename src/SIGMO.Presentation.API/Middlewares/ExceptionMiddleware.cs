@@ -26,6 +26,19 @@ public sealed class ExceptionMiddleware
         {
             await _next(context);
         }
+        catch (UnauthorizedAccessException ex)
+        {
+            context.Response.StatusCode = 401;
+            context.Response.ContentType = "application/problem+json";
+            await context.Response.WriteAsJsonAsync(new
+            {
+                type = "https://tools.ietf.org/html/rfc7235#section-3.1",
+                title = "Unauthorized",
+                status = 401,
+                detail = ex.Message,
+                instance = context.Request.Path
+            }, contentType: "application/problem+json");
+        }
         catch (Exception exception)
         {
             await HandleExceptionAsync(context, exception);
